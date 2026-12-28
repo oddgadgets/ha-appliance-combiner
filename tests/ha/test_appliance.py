@@ -277,3 +277,18 @@ async def test_a_failing_remote_never_keeps_the_appliance_running(hass, devices)
 async def test_a_house_without_switches_is_told_what_to_add(hass):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "no_switch"
+
+
+async def test_a_cleared_part_is_not_offered_again(hass, devices):
+    entry = await _setup(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {
+        "power": {"power_switch": PLUG}, "remote": {}, "timer": {}})  # power sensor and remote emptied
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    offered = {
+        str(key): (key.description or {}).get("suggested_value")
+        for part in ("power", "remote") for key in result["data_schema"].schema[part].schema.schema
+    }
+    assert offered["power_sensor"] is None and offered["remote"] is None
