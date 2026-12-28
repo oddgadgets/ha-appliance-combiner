@@ -4,7 +4,7 @@
 
 Turns a "dumb" appliance into one Home Assistant device: the smart plug that powers it, its power reading, the remote commands learned for it, and an off timer. For things like a portable air conditioner, a heater or a fan.
 
-[![Add to Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vibribbonee&repository=ha-appliance-combiner&category=integration)
+[![Add to Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=oddgadgets&repository=ha-appliance-combiner&category=integration)
 
 ![A portable AC made from a plug, a power sensor and a learned remote](docs/portable-ac.jpg)
 
