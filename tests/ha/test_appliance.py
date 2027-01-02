@@ -292,3 +292,20 @@ async def test_a_cleared_part_is_not_offered_again(hass, devices):
         for part in ("power", "remote") for key in result["data_schema"].schema[part].schema.schema
     }
     assert offered["power_sensor"] is None and offered["remote"] is None
+
+
+async def test_commands_without_a_remote_are_caught(hass, devices):
+    form = {"name": "Fan", "power": {"power_switch": PLUG}, "remote": {"cool_command": "cool"}, "timer": {}}
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
+    assert result["type"] is FlowResultType.FORM and result["errors"] == {"base": "remote_missing"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**form, "remote": {"remote": REMOTE, "cool_command": "cool"}})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    await hass.async_block_till_done()
+    options = await hass.config_entries.options.async_init(entry.entry_id)
+    options = await hass.config_entries.options.async_configure(
+        options["flow_id"], {"power": {"power_switch": PLUG}, "remote": {"on_command": "on"}, "timer": {}})
+    assert options["errors"] == {"base": "remote_missing"}

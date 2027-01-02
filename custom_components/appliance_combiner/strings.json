@@ -63,7 +63,8 @@
       }
     },
     "error": {
-      "switch_missing": "That switch does not exist."
+      "switch_missing": "That switch does not exist.",
+      "remote_missing": "Pick the remote for these commands."
     },
     "abort": {
       "already_configured": "This switch is already part of an appliance.",
@@ -128,6 +129,9 @@
           }
         }
       }
+    },
+    "error": {
+      "remote_missing": "Pick the remote for these commands."
     }
   },
   "services": {

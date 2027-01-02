@@ -74,6 +74,16 @@ def _schema(current: dict, with_name: bool) -> vol.Schema:
     return vol.Schema(fields)
 
 
+_COMMANDS = (CONF_ON_COMMAND, CONF_OFF_COMMAND, CONF_EXTRA_COMMANDS, *MODE_COMMANDS)
+
+
+def _check(data: dict) -> dict:
+    """Commands are only sent through a remote, so typing them without one would silently do nothing."""
+    if not data.get(CONF_REMOTE) and any(data.get(key) for key in _COMMANDS):
+        return {"base": "remote_missing"}
+    return {}
+
+
 def _flatten(user_input: dict) -> dict:
     flat = {}
     for key, value in user_input.items():
@@ -98,11 +108,12 @@ class ApplianceCombinerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             name = str(data.pop(CONF_NAME, "")).strip()
             switch = data[CONF_POWER_SWITCH]
             state = self.hass.states.get(switch)
+            errors = _check(data)
             # Registered counts too: right after a restart a Zigbee or MQTT
             # switch can exist before its first state arrives.
             if state is None and er.async_get(self.hass).async_get(switch) is None:
                 errors["base"] = "switch_missing"
-            else:
+            elif not errors:
                 # Claim the switch only once it checks out, and never let an
                 # earlier unfinished form block this one.
                 await self.async_set_unique_id(switch, raise_on_progress=False)
@@ -120,8 +131,13 @@ class ApplianceCombinerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 class ApplianceCombinerOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
+        errors = {}
         if user_input is not None:
-            return self.async_create_entry(title="", data=_flatten(user_input))
-        # What it runs on: options replace the setup answers, so a cleared part stays cleared.
-        current = dict(self.config_entry.options or self.config_entry.data)
-        return self.async_show_form(step_id="init", data_schema=_schema(current, False))
+            data = _flatten(user_input)
+            if not (errors := _check(data)):
+                return self.async_create_entry(title="", data=data)
+            current = data
+        else:
+            # What it runs on: options replace the setup answers, so a cleared part stays cleared.
+            current = dict(self.config_entry.options or self.config_entry.data)
+        return self.async_show_form(step_id="init", data_schema=_schema(current, False), errors=errors)
